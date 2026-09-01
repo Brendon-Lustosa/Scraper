@@ -29,7 +29,7 @@ def criar_tabelas(conexao):
             produto_id INTEGER NOT NULL,
             preco REAL NOT NULL,
             registrado_em TEXT NOT NULL DEFAULT (datetime('now')),
-            FOREIGN KEY (produto_id) REFERENCES produtos (id)
+            FOREIGN KEY (produto_id) REFERENCES produtos (id) ON DELETE CASCADE
         );
         """
     )

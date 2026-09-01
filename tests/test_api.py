@@ -116,3 +116,12 @@ def test_remover_produto_inexistente_retorna_404(tmp_path):
     resposta = client.delete("/produtos/999")
 
     assert resposta.status_code == 404
+
+def test_cadastrar_com_url_invalida_retorna_422(tmp_path):
+    client = criar_client(tmp_path)
+
+    resposta = client.post(
+        "/produtos", json={"nome": "A", "url": "nao-e-url"}
+    )
+
+    assert resposta.status_code == 422

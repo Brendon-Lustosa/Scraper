@@ -1,7 +1,7 @@
 import sqlite3
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl
 
 from src.models.produto import Produto
 from src.repositories.database import (
@@ -14,7 +14,7 @@ from src.repositories.produto_repo import ProdutoRepository
 
 class ProdutoEntrada(BaseModel):
     nome: str
-    url: str
+    url: HttpUrl
 
 
 def criar_app(conexao=None):
@@ -26,11 +26,11 @@ def criar_app(conexao=None):
 
     @app.post("/produtos", status_code=201)
     def cadastrar_produto(produto: ProdutoEntrada):
-        existente = repo.obter_por_url(produto.url)
+        existente = repo.obter_por_url(url=str(produto.url))
         if existente is not None:
             raise HTTPException(status_code=409, detail="URL já cadastrada")
         salvo = repo.cadastrar(
-            Produto(nome=produto.nome, url=produto.url)
+            Produto(nome=produto.nome, url=str(produto.url))
         )
         return _serializar_produto(salvo)
 

@@ -108,3 +108,14 @@ def test_remover_produto(tmp_path):
 
     assert repo.obter_por_id(salvo.id) is None
     conexao.close()
+
+
+def test_remover_produto_apaga_historico(tmp_path):
+    repo, conexao = criar_repo(tmp_path)
+    salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    repo.registrar_preco(salvo.id, 42.9)
+
+    repo.remover(salvo.id)
+
+    assert repo.listar_historico(salvo.id) == []
+    conexao.close()

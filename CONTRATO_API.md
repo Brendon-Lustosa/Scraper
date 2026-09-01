@@ -59,3 +59,5 @@ Resposta de um produto:
   duplicado).
 - **`preco_atual`** não é enviado no cadastro — é gerenciado pelo scraper.
 - Identificar produto inexistente retorna `404 Not Found`.
+- **URL inválida** entrada que não é `http://` ou `https://` retorna
+  `422 Unprocessable Entity` (validada pelo `HttpUrl` do Pydantic).
