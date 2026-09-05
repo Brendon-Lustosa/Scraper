@@ -22,6 +22,7 @@ configurado é um livro da loja-exemplo books.toscrape.com.
 - requests — baixa a página do produto
 - BeautifulSoup — extrai o preço do HTML
 - pytest — testes (metodologia TDD)
+- ruff — lint e formatação
 
 ## Arquitetura
 
@@ -43,10 +44,14 @@ notificação por e-mail, por exemplo, mexe só em `notificacoes`.
 ## Banco de dados
 
 SQLite, banco relacional real que dispensa configuração de servidor. As
-tabelas são criadas automaticamente na primeira execução.
+tabelas são criadas automaticamente na primeira execução (lifespan do
+FastAPI).
 
 - `produtos` — cada produto monitorado (nome, url única, preço atual)
 - `historico_precos` — histórico de preços de cada produto
+
+Os preços são persistidos em **centavos** (inteiros) para garantir aritmética
+exata na comparação; a API converte para decimal (`52.9`) na serialização.
 
 ## API
 
@@ -80,10 +85,12 @@ pip install -r requirements.txt
 uvicorn src.api.main:app --reload
 ```
 
-Rodar os testes:
+Rodar os testes e o lint:
 
 ```bash
 ./venv/bin/python -m pytest
+./venv/bin/python -m ruff check .
+./venv/bin/python -m ruff format .
 ```
 
 ## Próximos passos

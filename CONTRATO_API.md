@@ -61,3 +61,12 @@ Resposta de um produto:
 - Identificar produto inexistente retorna `404 Not Found`.
 - **URL inválida** entrada que não é `http://` ou `https://` retorna
   `422 Unprocessable Entity` (validada pelo `HttpUrl` do Pydantic).
+- **`nome` vazio** retorna `422 Unprocessable Entity` (`min_length=1`).
+- **Preços em reais na API** — a API recebe e devolve preços como decimal
+  (`52.9`). No banco os preços são persistidos em **centavos** (`INTEGER`,
+  `5290`) para aritmética exata; a conversão `/100` acontece apenas na
+  serialização.
+- **Timestamps** no formato ISO 8601 sem fuso: `YYYY-MM-DDTHH:MM:SS`
+  (UTC, banco usa `strftime('%Y-%m-%dT%H:%M:%S','now')`).
+- **Histórico** é retornado em ordem de inserção (mais antigo primeiro),
+  garantida pelo `id`.
