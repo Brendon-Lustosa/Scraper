@@ -1,8 +1,38 @@
+import re
 import sqlite3
 
 import pytest
 
-from src.repositories.database import criar_tabelas, obter_conexao
+from src.repositories.database import (
+    criar_tabelas,
+    gerenciar_conexao,
+    obter_conexao,
+)
+
+
+def test_gerenciar_conexao_fecha_conexao(tmp_path):
+    caminho = tmp_path / "teste.db"
+
+    with gerenciar_conexao(caminho) as conexao:
+        conexao.execute("SELECT 1")
+
+    with pytest.raises(sqlite3.ProgrammingError):
+        conexao.execute("SELECT 1")
+
+
+def test_criado_em_usa_formato_iso_sem_fuso(tmp_path):
+    caminho = tmp_path / "teste.db"
+    conexao = obter_conexao(caminho)
+    criar_tabelas(conexao)
+    conexao.execute(
+        "INSERT INTO produtos (nome, url) VALUES (?, ?)",
+        ("Livro A", "https://example.com/a"),
+    )
+
+    linha = conexao.execute("SELECT criado_em FROM produtos").fetchone()
+
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", linha[0])
+    conexao.close()
 
 
 def test_obter_conexao_cria_arquivo(tmp_path):

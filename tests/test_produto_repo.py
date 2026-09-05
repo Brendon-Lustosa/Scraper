@@ -4,7 +4,7 @@ import pytest
 
 from src.models.produto import Produto
 from src.repositories.database import criar_tabelas, obter_conexao
-from src.repositories.produto_repo import ProdutoRepository
+from src.repositories.produto_repo import ProdutoDuplicado, ProdutoRepository
 
 
 def criar_repo(tmp_path):
@@ -42,11 +42,11 @@ def test_obter_por_url_inexistente_retorna_none(tmp_path):
     conexao.close()
 
 
-def test_cadastrar_url_duplicada_levanta_erro(tmp_path):
+def test_cadastrar_url_duplicada_levanta_produto_duplicado(tmp_path):
     repo, conexao = criar_repo(tmp_path)
     repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
 
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(ProdutoDuplicado):
         repo.cadastrar(Produto(nome="Livro B", url="https://example.com/a"))
     conexao.close()
 
@@ -65,6 +65,7 @@ def test_listar_produtos(tmp_path):
 def test_obter_por_id(tmp_path):
     repo, conexao = criar_repo(tmp_path)
     salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    assert salvo.id is not None
 
     encontrado = repo.obter_por_id(salvo.id)
 
@@ -83,18 +84,69 @@ def test_obter_por_id_inexistente_retorna_none(tmp_path):
 def test_registrar_preco_no_historico(tmp_path):
     repo, conexao = criar_repo(tmp_path)
     salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    assert salvo.id is not None
 
-    repo.registrar_preco(salvo.id, 42.9)
+    repo.registrar_preco(salvo.id, 5290)
 
     historico = repo.listar_historico(salvo.id)
     assert len(historico) == 1
-    assert historico[0]["preco"] == 42.9
+    assert historico[0]["preco"] == 5290
+    conexao.close()
+
+
+def test_registrar_preco_atualiza_preco_atual(tmp_path):
+    repo, conexao = criar_repo(tmp_path)
+    salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    assert salvo.id is not None
+
+    atualizado = repo.registrar_preco(salvo.id, 5290)
+
+    assert atualizado is not None
+    assert atualizado.preco_atual == 5290
+
+    encontrado = repo.obter_por_id(salvo.id)
+    assert encontrado is not None
+    assert encontrado.preco_atual == 5290
+    conexao.close()
+
+
+def test_historico_mantem_ordem_de_insercao(tmp_path):
+    repo, conexao = criar_repo(tmp_path)
+    salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    assert salvo.id is not None
+    repo.registrar_preco(salvo.id, 5290)
+    repo.registrar_preco(salvo.id, 5280)
+
+    historico = repo.listar_historico(salvo.id)
+
+    assert [preco["preco"] for preco in historico] == [5290, 5280]
+    conexao.close()
+
+
+def test_remover_produto_apaga_historico(tmp_path):
+    repo, conexao = criar_repo(tmp_path)
+    salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    assert salvo.id is not None
+    repo.registrar_preco(salvo.id, 5290)
+
+    repo.remover(salvo.id)
+
+    assert repo.listar_historico(salvo.id) == []
+    conexao.close()
+
+
+def test_registrar_preco_de_produto_inexistente_levanta_erro(tmp_path):
+    repo, conexao = criar_repo(tmp_path)
+
+    with pytest.raises(sqlite3.IntegrityError):
+        repo.registrar_preco(999, 5290)
     conexao.close()
 
 
 def test_listar_historico_sem_registros_retorna_vazio(tmp_path):
     repo, conexao = criar_repo(tmp_path)
     salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    assert salvo.id is not None
 
     assert repo.listar_historico(salvo.id) == []
     conexao.close()
@@ -103,19 +155,9 @@ def test_listar_historico_sem_registros_retorna_vazio(tmp_path):
 def test_remover_produto(tmp_path):
     repo, conexao = criar_repo(tmp_path)
     salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
+    assert salvo.id is not None
 
     repo.remover(salvo.id)
 
     assert repo.obter_por_id(salvo.id) is None
-    conexao.close()
-
-
-def test_remover_produto_apaga_historico(tmp_path):
-    repo, conexao = criar_repo(tmp_path)
-    salvo = repo.cadastrar(Produto(nome="Livro A", url="https://example.com/a"))
-    repo.registrar_preco(salvo.id, 42.9)
-
-    repo.remover(salvo.id)
-
-    assert repo.listar_historico(salvo.id) == []
     conexao.close()
